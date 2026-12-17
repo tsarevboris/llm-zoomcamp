@@ -21,7 +21,8 @@ class RAGBase:
         instructions = INSTRUCTIONS,
         prompt_template = PROMPT_TEMPLATE,
         course = "llm-zoomcamp",
-        model = "gpt-5.4-mini"
+        model = "gpt-5.4-mini",
+        model_price = { "input": 0.75, "output": 4.5 }
     ):
         self.index = index
         self.llm_client = llm_client
@@ -29,6 +30,7 @@ class RAGBase:
         self.course = course
         self.prompt_template = prompt_template
         self.model = model
+        self.model_price = model_price
 
 
     def search(self, query, num_results = 5):
@@ -70,11 +72,21 @@ class RAGBase:
             input = input_messages
         )
 
-        return response.output_text
+        input_price = self.model_price["input"] / 1000000 * response.usage.input_tokens
+        output_price = self.model_price["output"] / 1000000 * response.usage.output_tokens
+
+        return {
+            "answer": response.output_text,
+            "price": input_price + output_price
+        }
 
     def rag(self, query):
         search_results = self.search(query)
         prompt = self.build_prompt(query, search_results)
-        answer = self.llm(prompt)
-        return answer
+
+        llm_result = self.llm(prompt)
+        answer = llm_result["answer"]
+        price = llm_result["price"]
+        
+        return answer, price
     
